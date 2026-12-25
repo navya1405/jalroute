@@ -1,16 +1,26 @@
 import { buttonProps } from './mapItem.js';
 
 // A different shape per type, so type never depends on colour.
-export function NodeShape({ type }) {
+export function NodeShape({ type, dry }) {
   if (type === 'reservoir') {
     return <rect className="shape" x="-15" y="-15" width="30" height="30" />;
   }
-  if (type === 'zone') return <path className="shape" d="M0,-18 L18,14 L-18,14 Z" />;
+  if (type === 'zone') {
+    return (
+      <>
+        <path className="shape" d="M0,-18 L18,14 L-18,14 Z" />
+        {/* The slash marks "no water" for people who cannot tell the colours apart. */}
+        {dry && <line className="slash" x1="-8" y1="10" x2="7" y2="-3" />}
+      </>
+    );
+  }
   return <circle className="shape" r="10" />;
 }
 
 export function MapNode({ node, point, noWater, selected, onRoute, onSelect }) {
   const failed = node.status === 'failed';
+  // A failed zone has its own look, so "dry" is only for working zones without water.
+  const dry = node.type === 'zone' && !failed && noWater;
   const state = [
     failed && 'failed',
     noWater && 'no water',
@@ -23,6 +33,7 @@ export function MapNode({ node, point, noWater, selected, onRoute, onSelect }) {
     'node',
     node.type,
     failed && 'failed',
+    dry && 'dry',
     selected && 'selected',
     onRoute && 'on-route',
   ]
@@ -40,7 +51,7 @@ export function MapNode({ node, point, noWater, selected, onRoute, onSelect }) {
       )}
     >
       <circle className="ring" r="26" />
-      <NodeShape type={node.type} />
+      <NodeShape type={node.type} dry={dry} />
       <text y="-30">{node.name}</text>
       {failed && (
         <text className="failed-label" y="36">

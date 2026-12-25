@@ -265,6 +265,15 @@ button.link {
   stroke: var(--red);
   stroke-dasharray: 6 4;
 }
+/* Amber, not red: red is kept for failures. */
+.node.dry .shape {
+  fill: #f6cf6b;
+  stroke: #7a5200;
+}
+.node .slash {
+  stroke: var(--text);
+  stroke-width: 3;
+}
 .node .ring {
   fill: transparent;
   stroke: transparent;
@@ -314,6 +323,9 @@ td {
   text-align: left;
   vertical-align: top;
   overflow-wrap: normal;
+}
+.zone-name {
+  white-space: nowrap;
 }
 .strong {
   font-weight: 700;

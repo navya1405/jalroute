@@ -1,6 +1,7 @@
 import { mapLayout, namesById, pipeName } from '../lib/network.js';
 import { MapNode, NodeShape } from './MapNode.jsx';
 import { MapPipe } from './MapPipe.jsx';
+import { ScrollArea } from './ScrollArea.jsx';
 
 const LEGEND = ['reservoir', 'junction', 'zone'];
 
@@ -15,6 +16,12 @@ function Legend() {
           {type}
         </li>
       ))}
+      <li>
+        <svg viewBox="-20 -20 40 40" aria-hidden="true" className="node zone dry">
+          <NodeShape type="zone" dry />
+        </svg>
+        zone with no water (slash)
+      </li>
       <li>Red dashed: failed</li>
       <li>Thick line: selected zone’s route</li>
     </ul>
@@ -28,6 +35,8 @@ export function NetworkMap({ nodes, pipes, zones, selection, onSelect }) {
 
   const { width, height, points } = mapLayout(nodes);
   const names = namesById(nodes);
+  // A pipe whose node has not loaded cannot be drawn yet.
+  const drawable = pipes.filter((pipe) => points.has(pipe.from) && points.has(pipe.to));
   const unserved = new Set(zones.filter((z) => z.status !== 'served').map((z) => z.zoneId));
   // Only a selected, served zone has a route to highlight.
   const route = zones.find((z) => z.zoneId === selection?.id)?.route;
@@ -37,7 +46,7 @@ export function NetworkMap({ nodes, pipes, zones, selection, onSelect }) {
 
   return (
     <>
-      <div className="map-scroll">
+      <ScrollArea className="map-scroll" hint="Scroll sideways to see the whole map.">
         <svg
           className="map"
           viewBox={`0 0 ${width} ${height}`}
@@ -45,7 +54,7 @@ export function NetworkMap({ nodes, pipes, zones, selection, onSelect }) {
           role="group"
           aria-label="Network map"
         >
-          {pipes.map((pipe) => (
+          {drawable.map((pipe) => (
             <MapPipe
               key={pipe._id}
               pipe={pipe}
@@ -69,7 +78,7 @@ export function NetworkMap({ nodes, pipes, zones, selection, onSelect }) {
             />
           ))}
         </svg>
-      </div>
+      </ScrollArea>
       <Legend />
     </>
   );

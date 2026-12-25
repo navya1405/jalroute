@@ -2,11 +2,45 @@
 
 export const namesById = (nodes) => new Map(nodes.map((node) => [node._id, node.name]));
 
-export const pipeName = (pipe, names) => `${names.get(pipe.from)} - ${names.get(pipe.to)}`;
+// Lists load separately, so a pipe can briefly name a node that has not arrived.
+export const nodeName = (names, id) => names.get(id) ?? 'Unknown node';
+
+export const pipeName = (pipe, names) =>
+  `${nodeName(names, pipe.from)} - ${nodeName(names, pipe.to)}`;
 
 export const routeText = (nodeNames) => nodeNames.join(' → ');
 
+// Generous estimates for 14px text, and a gap wider than half the highlighted line.
+const CHARACTER_WIDTH = 8;
+const TEXT_HEIGHT = 16;
+const LABEL_GAP = 9;
+
+/**
+ * Where to centre a label beside a pipe so that no part of its box touches the line.
+ * side 1 is above the pipe (right of a vertical one), side -1 is opposite.
+ */
+export function labelPosition(from, to, text, side = 1) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy) || 1;
+  // The normal is the direction at right angles to the pipe.
+  let nx = -dy / length;
+  let ny = dx / length;
+  if (ny > 0 || (ny === 0 && nx < 0)) {
+    nx = -nx;
+    ny = -ny;
+  }
+  // How far the box reaches towards the line depends on the pipe's angle.
+  const reach =
+    Math.abs(nx) * ((text.length * CHARACTER_WIDTH) / 2) +
+    Math.abs(ny) * (TEXT_HEIGHT / 2);
+  const offset = side * (reach + LABEL_GAP);
+  return { x: (from.x + to.x) / 2 + nx * offset, y: (from.y + to.y) / 2 + ny * offset };
+}
+
 const PADDING = 70;
+// Wider at the sides, where the label of a vertical pipe at the edge has to fit.
+const SIDE_PADDING = 150;
 const WIDEST = 800;
 const TALLEST = 600;
 
@@ -21,12 +55,12 @@ export function mapLayout(nodes) {
 
   // A single point, or a straight line of points, has no span in one direction.
   const fit = Math.min(
-    spanX ? (WIDEST - 2 * PADDING) / spanX : Infinity,
+    spanX ? (WIDEST - 2 * SIDE_PADDING) / spanX : Infinity,
     spanY ? (TALLEST - 2 * PADDING) / spanY : Infinity,
   );
   const scale = Number.isFinite(fit) ? fit : 1;
 
-  const width = Math.max(spanX * scale + 2 * PADDING, 560);
+  const width = Math.max(spanX * scale + 2 * SIDE_PADDING, 560);
   const height = Math.max(spanY * scale + 2 * PADDING, 320);
   const offsetX = (width - spanX * scale) / 2;
   const offsetY = (height - spanY * scale) / 2;

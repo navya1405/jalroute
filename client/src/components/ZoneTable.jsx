@@ -1,4 +1,5 @@
-import { namesById, routeText } from '../lib/network.js';
+import { namesById, nodeName, routeText } from '../lib/network.js';
+import { ScrollArea } from './ScrollArea.jsx';
 
 const HEADINGS = [
   'Zone',
@@ -21,7 +22,13 @@ export function ZoneTable({ zones, nodes, onSelect }) {
 
   return (
     // Focusable, so the keyboard can scroll a table wider than the screen.
-    <div className="table-scroll" role="region" aria-label="Zone table" tabIndex={0}>
+    <ScrollArea
+      className="table-scroll"
+      role="region"
+      aria-label="Zone table"
+      tabIndex={0}
+      hint="Scroll sideways to see the whole table."
+    >
       <table>
         <thead>
           <tr>
@@ -37,7 +44,7 @@ export function ZoneTable({ zones, nodes, onSelect }) {
             const served = zone.status === 'served';
             return (
               <tr key={zone.zoneId}>
-                <th scope="row">
+                <th scope="row" className="zone-name">
                   <button
                     type="button"
                     className="link"
@@ -49,9 +56,11 @@ export function ZoneTable({ zones, nodes, onSelect }) {
                 <td>{zone.priority}</td>
                 <td className={served ? '' : 'strong'}>{served ? '✓ Served' : '✕ Unserved'}</td>
                 <td>{zone.demand}</td>
-                <td>{served ? names.get(zone.reservoirId) : '–'}</td>
+                <td>{served ? nodeName(names, zone.reservoirId) : '–'}</td>
                 <td>
-                  {served ? routeText(zone.route.nodeIds.map((id) => names.get(id))) : '–'}
+                  {served
+                    ? routeText(zone.route.nodeIds.map((id) => nodeName(names, id)))
+                    : '–'}
                 </td>
                 <td>{served ? `${zone.distanceKm} km` : '–'}</td>
                 <td>{served ? '–' : zone.reason}</td>
@@ -60,6 +69,6 @@ export function ZoneTable({ zones, nodes, onSelect }) {
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollArea>
   );
 }
