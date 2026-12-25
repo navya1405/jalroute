@@ -24,6 +24,10 @@ failure changes.
   already without water, unaffected.
 - Resolve an incident to restore that target. Past incidents keep their names and impact.
 - One open incident per node or pipe.
+- **Weakest points:** the five single failures that would cut off the most demand, each
+  with a map preview clearly labelled as a simulation.
+- A status banner in words, and moving dots that show which way water flows on a selected
+  zone's route (hidden when the system asks for reduced motion).
 - A sample network that loads with one command.
 
 ## Tech stack
@@ -68,7 +72,7 @@ server/
     seed.js         the "npm run seed" command
     routes/         node, pipe, network, incident
     controllers/    node, pipe, network, incident
-    services/       node, pipe, network, incident, allocation, impact, seed
+    services/       node, pipe, network, incident, allocation, impact, risk, seed
     models/         Node, Pipe, Incident
     middleware/     validate, validateObjectId, notFound, errorHandler
     validators/     request rules
@@ -81,7 +85,7 @@ client/
     api.js          every call to the server
     components/     header, map, tables, panels, forms
     hooks/          loading, actions, forms
-    lib/            map layout and request bodies
+    lib/            map layout, request bodies, simulation wording
   test/             screen tests with a faked API
 ```
 
@@ -119,6 +123,26 @@ With `V` nodes, `E` pipes and `Z` zones:
 A priority queue would give `O(Z · (V + E) log V)`. The scan was chosen because it is
 simpler to follow and the networks here are small.
 
+## Weakest points
+
+For every working reservoir, junction and pipe, `riskService.js` fails that one item in a
+copy of the current network, runs the same allocation, and compares the result with today's.
+Nothing is written to the database. Items are ranked by demand that would lose water, then
+by the most important zone lost, then by name. Already failed items are skipped.
+
+On the sample network:
+
+| Item that fails | Demand lost |
+|---|---|
+| R1, pipe R1 - J1 | 90 |
+| J1, J2 | 60 |
+| Pipe J2 - Colony B, R2, pipe R2 - J2 | 50 |
+
+The panel shows the first five that would cut off water, so R2 is just outside it.
+
+Each request runs one allocation for the current state and one per candidate, so about
+`V + E` times the cost of an allocation. The dashboard asks again after every change.
+
 ## API
 
 All paths are under `/api`. Bodies are JSON.
@@ -134,6 +158,7 @@ All paths are under `/api`. Bodies are JSON.
 | PUT | `/pipes/:id` | Replace a pipe's editable fields | as above |
 | DELETE | `/pipes/:id` | Delete a pipe | |
 | GET | `/network/status` | Water status of every zone | |
+| GET | `/network/risks` | What each single failure would cut off or reroute, worst first | |
 | GET | `/incidents` | List incidents, optional `?status=open` or `resolved` | |
 | GET | `/incidents/:id` | One incident with its impact | |
 | POST | `/incidents` | Report a failure | `targetType` (`node` or `pipe`), `targetId`, `description` |
@@ -262,6 +287,8 @@ together or connects to Atlas.
 - Incidents reported on two different targets at the same moment may each record an impact
   that ignores the other. The live status is still correct.
 - An incident's impact is a snapshot from when it was reported.
+- **Weakest points covers one failure at a time**, not combinations. It counts demand that
+  would be lost and does not subtract demand that another zone might gain.
 - There is no production deployment setup: the server does not serve the built client.
 - The design is for small networks; large ones have not been tried.
 

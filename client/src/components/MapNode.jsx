@@ -1,3 +1,4 @@
+import { EFFECT_TEXT } from '../lib/simulation.js';
 import { buttonProps } from './mapItem.js';
 
 // A different shape per type, so type never depends on colour.
@@ -17,7 +18,7 @@ export function NodeShape({ type, dry }) {
   return <circle className="shape" r="10" />;
 }
 
-export function MapNode({ node, point, noWater, selected, onRoute, onSelect }) {
+export function MapNode({ node, point, noWater, selected, onRoute, effect, onSelect }) {
   const failed = node.status === 'failed';
   // A failed zone has its own look, so "dry" is only for working zones without water.
   const dry = node.type === 'zone' && !failed && noWater;
@@ -25,6 +26,7 @@ export function MapNode({ node, point, noWater, selected, onRoute, onSelect }) {
     failed && 'failed',
     noWater && 'no water',
     onRoute && 'on the highlighted route',
+    effect && `simulation: ${EFFECT_TEXT[effect].toLowerCase()}`,
   ]
     .filter(Boolean)
     .join(', ');
@@ -36,6 +38,7 @@ export function MapNode({ node, point, noWater, selected, onRoute, onSelect }) {
     dry && 'dry',
     selected && 'selected',
     onRoute && 'on-route',
+    effect && `sim-${effect}`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -51,8 +54,14 @@ export function MapNode({ node, point, noWater, selected, onRoute, onSelect }) {
       )}
     >
       <circle className="ring" r="26" />
+      {effect && <circle className="sim-ring" r="32" />}
       <NodeShape type={node.type} dry={dry} />
       <text y="-30">{node.name}</text>
+      {effect && (
+        <text className="sim-label" y="48">
+          {EFFECT_TEXT[effect]}
+        </text>
+      )}
       {failed && (
         <text className="failed-label" y="36">
           Failed

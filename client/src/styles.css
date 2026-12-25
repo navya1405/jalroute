@@ -7,6 +7,8 @@
   --teal: #0b5c63;
   --teal-soft: #cfe6e7;
   --red: #b3261e;
+  /* Only for simulations, so they never look like a real failure. */
+  --sim: #5b3fa8;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -26,10 +28,12 @@ h3 {
   line-height: 1.25;
 }
 h1 {
-  font-size: 1.4rem;
+  font-size: 1.6rem;
+  letter-spacing: 0.02em;
 }
 h2 {
-  font-size: 1.1rem;
+  font-size: 1.2rem;
+  color: var(--teal);
 }
 h3 {
   font-size: 0.95rem;
@@ -79,27 +83,60 @@ h3 {
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-  padding: 0.75rem;
+  gap: 1rem;
+  padding: 1rem;
 }
 @media (min-width: 900px) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-columns: minmax(0, 1fr) 20rem;
     align-items: start;
+  }
+}
+@media (max-width: 500px) {
+  .layout {
+    padding: 0.5rem;
   }
 }
 .column {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
   min-width: 0;
 }
 .panel {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 4px;
-  padding: 0.75rem;
+  padding: 1rem;
   overflow-wrap: anywhere;
+}
+.map-panel {
+  border-top: 3px solid var(--teal);
+}
+.map-panel h2 {
+  font-size: 1.4rem;
+}
+
+/* The banner says the state in words; the mark and border only support it. */
+.banner {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 1rem 1rem 0;
+  padding: 0.6rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--teal);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.banner-dry {
+  border-left-color: #7a5200;
+}
+@media (max-width: 500px) {
+  .banner {
+    margin: 0.5rem 0.5rem 0;
+  }
 }
 .panel-head {
   display: flex;
@@ -240,6 +277,26 @@ button.link {
   stroke: var(--teal);
   stroke-width: 9;
 }
+/* Round dots drifting along the route; one cycle is exactly one dot spacing. */
+.pipe .flow {
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 17.9;
+  pointer-events: none;
+  animation: flow 1.2s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pipe .flow {
+    display: none;
+    animation: none;
+  }
+}
 .pipe.failed .line {
   stroke: var(--red);
   stroke-dasharray: 8 6;
@@ -288,6 +345,55 @@ button.link {
 .node:focus-visible .ring {
   stroke: var(--text);
   stroke-dasharray: 3 3;
+}
+
+.node .sim-ring {
+  fill: none;
+  stroke: var(--sim);
+  stroke-width: 3;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+.pipe .sim-line {
+  stroke: var(--sim);
+  stroke-width: 8;
+  stroke-dasharray: 1 11;
+  stroke-linecap: round;
+}
+.map .sim-label {
+  fill: var(--sim);
+  font-weight: 700;
+}
+.simulation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 2px dotted var(--sim);
+  color: var(--sim);
+}
+.simulation p {
+  margin: 0;
+}
+.risks {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.risks li {
+  margin-bottom: 0.4rem;
+}
+.risks button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+}
+.risks button[aria-pressed='true'] {
+  border: 2px dotted var(--sim);
+  color: var(--sim);
 }
 
 .legend {

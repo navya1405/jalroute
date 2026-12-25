@@ -34,13 +34,14 @@ async function request(path, { method = 'GET', body } = {}) {
 }
 
 export async function loadDashboard() {
-  const [nodes, pipes, status, incidents] = await Promise.all([
+  const [nodes, pipes, status, incidents, weakest] = await Promise.all([
     request('/nodes'),
     request('/pipes'),
     request('/network/status'),
     request('/incidents'),
+    request('/network/risks'),
   ]);
-  return { nodes, pipes, zones: status.zones, incidents };
+  return { nodes, pipes, zones: status.zones, incidents, risks: weakest.risks };
 }
 
 export const createNode = (body) => request('/nodes', { method: 'POST', body });

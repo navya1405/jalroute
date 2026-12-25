@@ -32,6 +32,7 @@ export function fakeApi(respond = {}) {
     'GET /api/pipes': [200, pipes],
     'GET /api/network/status': [200, { zones }],
     'GET /api/incidents': [200, []],
+    'GET /api/network/risks': [200, { risks: [] }],
   };
   const calls = [];
   vi.stubGlobal('fetch', async (url, { method = 'GET', body } = {}) => {

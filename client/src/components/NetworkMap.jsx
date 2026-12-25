@@ -1,4 +1,5 @@
 import { mapLayout, namesById, pipeName } from '../lib/network.js';
+import { simulatedEffect } from '../lib/simulation.js';
 import { MapNode, NodeShape } from './MapNode.jsx';
 import { MapPipe } from './MapPipe.jsx';
 import { ScrollArea } from './ScrollArea.jsx';
@@ -28,7 +29,7 @@ function Legend() {
   );
 }
 
-export function NetworkMap({ nodes, pipes, zones, selection, onSelect }) {
+export function NetworkMap({ nodes, pipes, zones, selection, simulation, onSelect }) {
   if (!nodes.length) {
     return <p className="state">No nodes yet. Add a node to start your network.</p>;
   }
@@ -42,6 +43,8 @@ export function NetworkMap({ nodes, pipes, zones, selection, onSelect }) {
   const route = zones.find((z) => z.zoneId === selection?.id)?.route;
   const routePipes = new Set(route?.pipeIds);
   const routeNodes = new Set(route?.nodeIds);
+  // Route nodes run reservoir to zone, so the earlier end of each pipe is upstream.
+  const upstream = new Map(route?.pipeIds.map((id, i) => [id, route.nodeIds[i]]));
   const isSelected = (type, id) => selection?.type === type && selection.id === id;
 
   return (
@@ -50,7 +53,8 @@ export function NetworkMap({ nodes, pipes, zones, selection, onSelect }) {
         <svg
           className="map"
           viewBox={`0 0 ${width} ${height}`}
-          style={{ maxWidth: width }}
+          // Allowed to grow past its natural size, so the map fills the main column.
+          style={{ maxWidth: width * 1.4 }}
           role="group"
           aria-label="Network map"
         >
@@ -63,6 +67,13 @@ export function NetworkMap({ nodes, pipes, zones, selection, onSelect }) {
               to={points.get(pipe.to)}
               selected={isSelected('pipe', pipe._id)}
               onRoute={routePipes.has(pipe._id)}
+              flowFrom={points.get(upstream.get(pipe._id))}
+              flowTo={points.get(
+                upstream.get(pipe._id) === pipe.from ? pipe.to : pipe.from,
+              )}
+              simulated={
+                simulation?.targetType === 'pipe' && simulation.targetId === pipe._id
+              }
               onSelect={() => onSelect({ type: 'pipe', id: pipe._id })}
             />
           ))}
@@ -74,6 +85,7 @@ export function NetworkMap({ nodes, pipes, zones, selection, onSelect }) {
               noWater={unserved.has(node._id)}
               selected={isSelected('node', node._id)}
               onRoute={routeNodes.has(node._id)}
+              effect={simulatedEffect(simulation, node._id)}
               onSelect={() => onSelect({ type: 'node', id: node._id })}
             />
           ))}

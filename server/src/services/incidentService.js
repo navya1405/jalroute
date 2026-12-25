@@ -5,22 +5,10 @@ import { Pipe } from '../models/Pipe.js';
 import { AppError } from '../utils/AppError.js';
 import { allocate } from './allocationService.js';
 import { compareAllocations } from './impactService.js';
+import { nameTarget, withFailed } from './targets.js';
 
 const TARGET_MODELS = { node: Node, pipe: Pipe };
 const ALREADY_OPEN = 'This target already has an open incident';
-
-function nameTarget(targetType, target, nodes) {
-  if (targetType === 'node') return target.name;
-  const nameOf = (id) => nodes.find((node) => String(node._id) === String(id))?.name;
-  return `${nameOf(target.from)} - ${nameOf(target.to)}`;
-}
-
-// A copy with one item failed, so the effect is known before anything is written.
-function withFailed(items, targetId) {
-  return items.map((item) =>
-    String(item._id) === String(targetId) ? { ...item, status: 'failed' } : item,
-  );
-}
 
 export function listIncidents(status) {
   return Incident.find(status ? { status } : {}).sort({ createdAt: -1, _id: -1 });
