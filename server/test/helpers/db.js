@@ -1,11 +1,12 @@
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { connectDb } from '../../src/db.js';
 
 let server;
 
+// A replica set of one, because transactions do not work on a standalone server.
 export async function startDb() {
-  server = await MongoMemoryServer.create();
+  server = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await connectDb(server.getUri());
   // Wait for unique indexes before any test relies on them.
   await Promise.all(Object.values(mongoose.models).map((model) => model.init()));

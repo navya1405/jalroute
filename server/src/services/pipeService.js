@@ -1,6 +1,7 @@
 import { Node } from '../models/Node.js';
 import { pairKey, Pipe } from '../models/Pipe.js';
 import { AppError } from '../utils/AppError.js';
+import { assertNoOpenIncident } from './incidentService.js';
 
 const DUPLICATE = 'A pipe already connects these two nodes';
 
@@ -55,5 +56,6 @@ export async function updatePipe(id, data) {
 
 export async function deletePipe(id) {
   const pipe = await findPipe(id);
+  await assertNoOpenIncident('pipe', pipe._id);
   await pipe.deleteOne();
 }
