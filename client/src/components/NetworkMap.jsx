@@ -1,0 +1,76 @@
+import { mapLayout, namesById, pipeName } from '../lib/network.js';
+import { MapNode, NodeShape } from './MapNode.jsx';
+import { MapPipe } from './MapPipe.jsx';
+
+const LEGEND = ['reservoir', 'junction', 'zone'];
+
+function Legend() {
+  return (
+    <ul className="legend">
+      {LEGEND.map((type) => (
+        <li key={type}>
+          <svg viewBox="-20 -20 40 40" aria-hidden="true" className={`node ${type}`}>
+            <NodeShape type={type} />
+          </svg>
+          {type}
+        </li>
+      ))}
+      <li>Red dashed: failed</li>
+      <li>Thick line: selected zone’s route</li>
+    </ul>
+  );
+}
+
+export function NetworkMap({ nodes, pipes, zones, selection, onSelect }) {
+  if (!nodes.length) {
+    return <p className="state">No nodes yet. Add a node to start your network.</p>;
+  }
+
+  const { width, height, points } = mapLayout(nodes);
+  const names = namesById(nodes);
+  const unserved = new Set(zones.filter((z) => z.status !== 'served').map((z) => z.zoneId));
+  // Only a selected, served zone has a route to highlight.
+  const route = zones.find((z) => z.zoneId === selection?.id)?.route;
+  const routePipes = new Set(route?.pipeIds);
+  const routeNodes = new Set(route?.nodeIds);
+  const isSelected = (type, id) => selection?.type === type && selection.id === id;
+
+  return (
+    <>
+      <div className="map-scroll">
+        <svg
+          className="map"
+          viewBox={`0 0 ${width} ${height}`}
+          style={{ maxWidth: width }}
+          role="group"
+          aria-label="Network map"
+        >
+          {pipes.map((pipe) => (
+            <MapPipe
+              key={pipe._id}
+              pipe={pipe}
+              label={pipeName(pipe, names)}
+              from={points.get(pipe.from)}
+              to={points.get(pipe.to)}
+              selected={isSelected('pipe', pipe._id)}
+              onRoute={routePipes.has(pipe._id)}
+              onSelect={() => onSelect({ type: 'pipe', id: pipe._id })}
+            />
+          ))}
+          {nodes.map((node) => (
+            <MapNode
+              key={node._id}
+              node={node}
+              point={points.get(node._id)}
+              noWater={unserved.has(node._id)}
+              selected={isSelected('node', node._id)}
+              onRoute={routeNodes.has(node._id)}
+              onSelect={() => onSelect({ type: 'node', id: node._id })}
+            />
+          ))}
+        </svg>
+      </div>
+      <Legend />
+    </>
+  );
+}
