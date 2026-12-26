@@ -2,11 +2,19 @@
 
 A water-supply failure and rerouting planner for operators, built with the MERN stack.
 
-<!-- PLACEHOLDER: screenshots -->
-> **Screenshots:** _to be added_
+## Screenshots
 
-<!-- PLACEHOLDER: demo video -->
-> **Demo video:** _to be added_
+**Every zone has water**
+
+![Dashboard showing all four zones served](docs/dashboard.png)
+
+**Pipe R2 - J2 has failed:** School is rerouted through R1, and Colony B has no water
+
+![Map with a failed pipe, the new route to School and the impact panel](docs/failure.png)
+
+**Simulating the failure of R1:** nothing has really failed
+
+![Simulation showing which zones would lose water if R1 failed](docs/simulation.png)
 
 ## The problem
 
@@ -294,5 +302,56 @@ together or connects to Atlas.
 
 ## Code0 usage experience
 
-<!-- PLACEHOLDER: Code0 usage experience (written by the author) -->
-> _To be written._
+I used Code0 (CodeZero) in VS Code, with Claude as the agent. I built the project in six
+stages, approving a plan for each one and committing it before starting the next. I also
+used Claude in a separate chat for guidance, writing prompts and code review.
+
+![The Code0 chat after the last stage](docs/code0.png)
+
+### 1. Planning the architecture
+
+- **Asked for:** a plan, folder structure and API list, with no code.
+- **How it helped:** it gave a clear layered structure and API design. It first proposed a
+  max-flow algorithm that could split water between routes.
+- **What I checked:** I went through the plan before approving it and asked for a simpler
+  priority-ordered Dijkstra, because it is easier to test and explain.
+- **Outcome:** a staged plan. The trade-off is that a zone gets no water if no single route
+  can carry its full demand.
+
+### 2. Fixing vulnerable dependencies
+
+- **Asked for:** a safe upgrade plan without `npm audit fix --force`.
+- **How it helped:** it had pointed out the install warnings. It then upgraded Mongoose,
+  Vitest and mongodb-memory-server without changing any application code or tests.
+- **What I checked:** I ran `npm audit` before and after. One finding affected
+  `mongodb+srv` connections, so the upgrade was done before connecting to Atlas.
+- **Outcome:** 7 vulnerabilities (6 critical) became 0, and all 20 tests at that point still
+  passed.
+
+### 3. Building the allocation algorithm
+
+- **Asked for:** a pure function that serves zones by priority, within supply and pipe limits.
+- **How it helped:** it wrote small functions, tests, and a reason for every unserved zone.
+- **What I checked:** I failed pipe R2 - J2 in the app and compared it with the expected
+  result: School moves from a 3 km route to a 6 km route, and Colony B loses water.
+- **Outcome:** the app matched. The logic has no database code, so it is easy to test.
+
+### 4. Reporting incidents and their impact
+
+- **Asked for:** incidents that record which zones are affected and can be resolved.
+- **How it helped:** it suggested a case that was not in my request, "gained water", where a
+  failure frees supply for another zone. It also used a database transaction, so an incident
+  and its target's failed status are saved together or not at all.
+- **What I checked:** I reported a burst on R2 - J2 and read the impact panel, which showed
+  the old and new route for School and the reason Colony B had no water.
+- **Outcome:** each incident keeps a readable record of what the failure changed.
+
+### 5. Improving the interface and finding weak points
+
+- **Asked for:** clearer map labels, a visible "no water" state, a more polished design and a
+  view of which failures would do the most damage.
+- **How it helped:** it moved labels off the pipes, added a separate symbol for zones without
+  water, and reused the allocation code to simulate failures without changing any data.
+- **What I checked:** I tried the first version in the browser and found it too basic, which
+  led to these changes. In the new version, simulating R1 showed the expected 90 units lost.
+- **Outcome:** an operator can see which part of the network to protect before it fails.
